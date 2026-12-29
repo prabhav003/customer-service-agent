@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 import uuid
@@ -15,7 +16,6 @@ from langchain_core.vectorstores import InMemoryVectorStore
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
-from langgraph.types import interrupt
 from pydantic import BaseModel, Field
 from pymongo import MongoClient
 from sqlalchemy import create_engine, text
@@ -60,20 +60,36 @@ def connections():
     if not url or not mongo_uri:
         raise RuntimeError("Fill POSTGRES_URL and MONGO_URI in .env before starting the app.")
     # SQLAlchemy's postgresql+psycopg dialect uses psycopg version 3.
-    engine = create_engine(url, pool_pre_ping=True)
+    # Setting this at connection startup scopes every pooled connection to the app schema.
+    engine = create_engine(
+        url,
+        pool_pre_ping=True,
+        connect_args={"options": "-csearch_path=voice_demo"},
+    )
     client = MongoClient(mongo_uri, serverSelectionTimeoutMS=3000)
     client.admin.command("ping")
     return engine, client["shramii_voice_demo"]
 
 def initialize(engine):
     with engine.begin() as c:
+        c.execute(text("CREATE SCHEMA IF NOT EXISTS voice_demo"))
         for statement in SCHEMA.split(";"):
             if statement.strip(): c.execute(text(statement))
 
 def reset_data(engine, mongo):
+    # Rebuild only app-owned tables. This also removes incompatible leftover columns
+    # from an older demo schema without touching public or any other schema.
+    with engine.begin() as c:
+        c.execute(text("CREATE SCHEMA IF NOT EXISTS voice_demo"))
+        c.execute(text("DROP TABLE IF EXISTS voice_demo.human_reviews"))
+        c.execute(text("DROP TABLE IF EXISTS voice_demo.call_responses"))
+        c.execute(text("DROP TABLE IF EXISTS voice_demo.final_schedule"))
+        c.execute(text("DROP TABLE IF EXISTS voice_demo.visits"))
+        c.execute(text("DROP TABLE IF EXISTS voice_demo.waiting_list"))
+        c.execute(text("DROP TABLE IF EXISTS voice_demo.technicians"))
+        c.execute(text("DROP TABLE IF EXISTS voice_demo.customers"))
     initialize(engine)
     with engine.begin() as c:
-        c.execute(text("TRUNCATE human_reviews, call_responses, final_schedule, visits, waiting_list, customers, technicians CASCADE"))
         for cid, name, phone in CUSTOMERS + [(r[0], r[1], r[2]) for r in WAITING]:
             c.execute(text("INSERT INTO customers(customer_id,name,phone) VALUES(:id,:name,:phone)"),
                       {"id": cid, "name": name, "phone": phone})
@@ -144,7 +160,7 @@ def merge(old, new):
 
 def build_graph(engine, mongo, details_chain, store, rag_chain):
     class State(TypedDict, total=False):
-        customer_id: str; event: dict; phase: str; status: str; details: dict; transcript: list
+        customer_id: str; thread_id: str; event: dict; phase: str; status: str; details: dict; transcript: list
         attempt: int; action: str; needs_human: bool; reason: str; unanswered: str
 
     def log_turn(s, speaker, message): s["transcript"].append({"speaker": speaker, "text": message})
@@ -320,23 +336,28 @@ def main():
         with engine.connect() as c:
             people=[dict(r) for r in c.execute(text("SELECT c.customer_id,c.name,v.status FROM customers c JOIN visits v USING(customer_id) ORDER BY c.customer_id")).mappings()]
         selected=st.selectbox("Customer",people,format_func=lambda p:f"{p['name']} ({p['customer_id']})")
-        state_key=f"call_{selected['customer_id']}"
+        active_customer=st.session_state.get("active_customer_id")
+        if active_customer is not None and active_customer != selected["customer_id"]:
+            st.session_state.pop("active_call",None)
+        st.session_state.active_customer_id=selected["customer_id"]
         if st.button("Start / reset this call"):
-            st.session_state[state_key]={"customer_id":selected["customer_id"],"thread_id":str(uuid.uuid4()),"phase":"call","attempt":0,"transcript":[],"details":{}}
-        state=st.session_state.get(state_key)
+            st.session_state.active_call={"customer_id":selected["customer_id"],"thread_id":str(uuid.uuid4()),"phase":"call","attempt":0,"transcript":[],"details":{}}
+        state=st.session_state.get("active_call")
+        if state and state.get("customer_id") != selected["customer_id"]:
+            state=None
         if state and state.get("phase")!="done":
             if state.get("phase")=="call":
                 key=st.radio(MENU,["1","2","3","wrong key","no answer"],horizontal=True)
                 if st.button("Submit keypress / answer"):
                     actual={"wrong key":"7"}.get(key,key); conf={"configurable":{"thread_id":state["thread_id"]}}
-                    updated=st.session_state.graph.invoke({**state,"event":{"key":actual}},conf); st.session_state[state_key]=updated; st.rerun()
+                    updated=st.session_state.graph.invoke({**state,"event":{"key":actual}},conf); st.session_state.active_call=updated; st.rerun()
             else:
                 prompt="Confirm cancellation? Reply yes or no." if state.get("phase")=="cancel_confirm" else "Customer reply (Hindi or English)"
                 with st.form("reply"):
                     reply=st.text_input(prompt); submitted=st.form_submit_button("Send reply")
                 if submitted and reply:
                     updated=st.session_state.graph.invoke({**state,"event":{"reply":reply}}, {"configurable":{"thread_id":state["thread_id"]}})
-                    st.session_state[state_key]=updated; st.rerun()
+                    st.session_state.active_call=updated; st.rerun()
             st.subheader("Conversation"); st.write("\n\n".join(f"**{t['speaker']}:** {t['text']}" for t in state.get("transcript",[])) or "Waiting for first input.")
             if state.get("details"): st.subheader("Extracted JSON"); st.json(state["details"])
             if state.get("reason"): st.info(f"Decision: {state.get('action','pending')} · {state['reason']}")
@@ -356,6 +377,8 @@ def main():
                         st.rerun()
         if st.button("Reset mock data"):
             reset_data(engine,mongo); st.session_state.clear(); st.rerun()
-    except Exception as e: st.error(f"Could not connect or start: {e}")
+    except Exception as e:
+        logging.exception("Streamlit app error")
+        st.error(f"Could not connect or start: {e}")
 
 if __name__ == "__main__": main()

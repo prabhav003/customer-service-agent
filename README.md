@@ -7,11 +7,11 @@ Streamlit text simulation for tomorrow's repair confirmations. There are no phon
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
-streamlit run app.py
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
 ```
 
-Fill the six values in `.env` first. `POSTGRES_URL` can use `postgresql+psycopg://...`; this project uses psycopg 3. PostgreSQL and MongoDB must be reachable. The app creates its six required tables and keeps the existing schema. Use **Reset mock data** to reseed 10 visits, 3 technicians and 4 waiting-list customers.
+Fill the six values in `.env` first. `POSTGRES_URL` can use `postgresql+psycopg://...`; this project uses psycopg 3. PostgreSQL and MongoDB must be reachable. PostgreSQL app data lives only in the `voice_demo` schema, with `search_path=voice_demo` set on every app connection. **Reset mock data** rebuilds the app tables inside `voice_demo` and reseeds 10 visits, 3 technicians and 4 waiting-list customers; it does not change tables in `public` or another schema.
 
 The `.env` contains exactly:
 
@@ -39,13 +39,13 @@ LangChain uses `gpt-4o-mini` structured output for Hindi/English extraction. RAG
 
 PostgreSQL stores customers, technicians, visits, waiting list, call responses, final schedule and human review items. These related records need foreign keys, transactions and the double-booking constraint. MongoDB stores each complete conversation, extracted detail JSON and decision log as documents, which suits variable conversation content and document-shaped review.
 
-The relevant schema is in `app.py` (`SCHEMA`). Schedule query:
+The PostgreSQL schema is in [`schema.sql`](schema.sql) and is also defined in `app.py` (`SCHEMA`). Schedule query, scoped to the app schema:
 
 ```sql
 SELECT t.name AS technician, s.slot, c.name AS customer, s.status, s.reason
-FROM final_schedule s
-JOIN technicians t USING (technician_id)
-JOIN customers c USING (customer_id)
+FROM voice_demo.final_schedule s
+JOIN voice_demo.technicians t USING (technician_id)
+JOIN voice_demo.customers c USING (customer_id)
 WHERE s.visit_date = CURRENT_DATE + 1
 ORDER BY t.name, s.slot;
 ```

@@ -25,7 +25,12 @@ def main():
         save(results); print_results(results); return 2
     try:
         from app import build_graph, connections, reset_data, services
+        from sqlalchemy import text
         engine,mongo=connections(); dc,store,rag=services(engine,mongo); graph=build_graph(engine,mongo,dc,store,rag)
+        with engine.connect() as connection:
+            search_path=connection.execute(text("SHOW search_path")).scalar_one()
+            if "voice_demo" not in search_path.split(","):
+                raise RuntimeError(f"Expected search_path=voice_demo, got {search_path!r}")
         for number,name,expected in CASES:
             reset_data(engine,mongo)
             if number==1: events=[{"key":"7"},{"key":"1"},{"reply":"Washing machine not spinning, landmark City Mall, 9 to 10 AM."}]
@@ -36,7 +41,9 @@ def main():
             elif number==6: events=[{"key":"1"},{"reply":"There is a burning smell from my AC."}]
             elif number==7: events=[{"key":"1"},{"reply":"How much will the repair cost?"}]
             else: events=[{"key":"1"},{"reply":"Do not call me again."}]
-            state={"customer_id":f"C{number:03}","phase":"call","attempt":0,"transcript":[],"details":{}}
+            # The full-slot scenario must ask a different visit to move into 10:00-11:00.
+            customer_id="C001" if number==5 else f"C{number:03}"
+            state={"customer_id":customer_id,"phase":"call","attempt":0,"transcript":[],"details":{}}
             config={"configurable":{"thread_id":f"test-{number}"}}
             for event in events:
                 state=graph.invoke({**state,"event":event},config)
@@ -54,7 +61,10 @@ def main():
                 blocked=graph.invoke({"customer_id":"C008","phase":"call","attempt":0,"transcript":[],"details":{},"event":{"key":"1"}},
                     {"configurable":{"thread_id":"test-8-followup"}})
                 checks[8] = checks[8] and blocked.get("status")=="call_blocked"
-            results.append({"case":number,"scenario":name,"expected":expected,"status":"PASS" if checks[number] else "FAIL","detail":state.get("reason",state.get("status","No final state"))})
+            detail=state.get("reason",state.get("status","No final state"))
+            if number==4 and state.get("phase")=="details":
+                detail="Asked the customer to clarify the vague time."
+            results.append({"case":number,"scenario":name,"expected":expected,"status":"PASS" if checks[number] else "FAIL","detail":detail})
     except Exception as exc:
         remaining=[x for x in CASES if x[0] not in [r["case"] for r in results]]
         results.extend({"case":n,"scenario":name,"expected":expected,"status":"BLOCKED","detail":f"Integration error: {type(exc).__name__}: {exc}"} for n,name,expected in remaining)

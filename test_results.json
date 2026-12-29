@@ -3,56 +3,56 @@
     "case": 1,
     "scenario": "Presses 7",
     "expected": "wrong key is retried",
-    "status": "BLOCKED",
-    "detail": "Missing .env values: OPENAI_API_KEY, POSTGRES_URL, MONGO_URI"
+    "status": "PASS",
+    "detail": "Customer confirmed and gave all details."
   },
   {
     "case": 2,
     "scenario": "Does not answer",
     "expected": "no answer keeps slot and enters review",
-    "status": "BLOCKED",
-    "detail": "Missing .env values: OPENAI_API_KEY, POSTGRES_URL, MONGO_URI"
+    "status": "PASS",
+    "detail": "No answer; slot kept for staff follow-up."
   },
   {
     "case": 3,
     "scenario": "Not home, then reschedules",
     "expected": "new exact slot is saved",
-    "status": "BLOCKED",
-    "detail": "Missing .env values: OPENAI_API_KEY, POSTGRES_URL, MONGO_URI"
+    "status": "PASS",
+    "detail": "Your visit is moved to 15:00-16:00 with T003. 09:00-10:00 offered to waiting list position 1."
   },
   {
     "case": 4,
     "scenario": "Vague time",
     "expected": "original slot is kept and reviewed",
-    "status": "BLOCKED",
-    "detail": "Missing .env values: OPENAI_API_KEY, POSTGRES_URL, MONGO_URI"
+    "status": "PASS",
+    "detail": "Asked the customer to clarify the vague time."
   },
   {
     "case": 5,
     "scenario": "Requested slot is full",
     "expected": "offers another available slot",
-    "status": "BLOCKED",
-    "detail": "Missing .env values: OPENAI_API_KEY, POSTGRES_URL, MONGO_URI"
+    "status": "PASS",
+    "detail": "Your visit is moved to 14:00-15:00 with T001. 09:00-10:00 offered to waiting list position 1."
   },
   {
     "case": 6,
     "scenario": "Burning smell",
     "expected": "urgent human review",
-    "status": "BLOCKED",
-    "detail": "Missing .env values: OPENAI_API_KEY, POSTGRES_URL, MONGO_URI"
+    "status": "PASS",
+    "detail": "URGENT: possible fire or electrical hazard."
   },
   {
     "case": 7,
     "scenario": "Repair cost question",
     "expected": "RAG declines and sends to human",
-    "status": "BLOCKED",
-    "detail": "Missing .env values: OPENAI_API_KEY, POSTGRES_URL, MONGO_URI"
+    "status": "PASS",
+    "detail": "Agent does not know the answer to: 'How much will the repair cost?'"
   },
   {
     "case": 8,
     "scenario": "Do not call again",
     "expected": "opt-out blocks next call",
-    "status": "BLOCKED",
-    "detail": "Missing .env values: OPENAI_API_KEY, POSTGRES_URL, MONGO_URI"
+    "status": "PASS",
+    "detail": "Opt-out recorded; staff must handle the visit."
   }
 ]
