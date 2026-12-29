@@ -1,0 +1,58 @@
+[
+  {
+    "case": 1,
+    "scenario": "Presses 7",
+    "expected": "wrong key is retried",
+    "status": "BLOCKED",
+    "detail": "Missing .env values: OPENAI_API_KEY, POSTGRES_URL, MONGO_URI"
+  },
+  {
+    "case": 2,
+    "scenario": "Does not answer",
+    "expected": "no answer keeps slot and enters review",
+    "status": "BLOCKED",
+    "detail": "Missing .env values: OPENAI_API_KEY, POSTGRES_URL, MONGO_URI"
+  },
+  {
+    "case": 3,
+    "scenario": "Not home, then reschedules",
+    "expected": "new exact slot is saved",
+    "status": "BLOCKED",
+    "detail": "Missing .env values: OPENAI_API_KEY, POSTGRES_URL, MONGO_URI"
+  },
+  {
+    "case": 4,
+    "scenario": "Vague time",
+    "expected": "original slot is kept and reviewed",
+    "status": "BLOCKED",
+    "detail": "Missing .env values: OPENAI_API_KEY, POSTGRES_URL, MONGO_URI"
+  },
+  {
+    "case": 5,
+    "scenario": "Requested slot is full",
+    "expected": "offers another available slot",
+    "status": "BLOCKED",
+    "detail": "Missing .env values: OPENAI_API_KEY, POSTGRES_URL, MONGO_URI"
+  },
+  {
+    "case": 6,
+    "scenario": "Burning smell",
+    "expected": "urgent human review",
+    "status": "BLOCKED",
+    "detail": "Missing .env values: OPENAI_API_KEY, POSTGRES_URL, MONGO_URI"
+  },
+  {
+    "case": 7,
+    "scenario": "Repair cost question",
+    "expected": "RAG declines and sends to human",
+    "status": "BLOCKED",
+    "detail": "Missing .env values: OPENAI_API_KEY, POSTGRES_URL, MONGO_URI"
+  },
+  {
+    "case": 8,
+    "scenario": "Do not call again",
+    "expected": "opt-out blocks next call",
+    "status": "BLOCKED",
+    "detail": "Missing .env values: OPENAI_API_KEY, POSTGRES_URL, MONGO_URI"
+  }
+]
