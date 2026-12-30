@@ -72,7 +72,6 @@ db.decision_logs.find(
 - `detail_agent_examples.jsonl`: ten Hindi and English input/output examples.
 - `run_tests.py`: runs all eight scenarios against configured services and writes `test_results.json`.
 - `trace_links.md`: where to record successful and failed LangSmith run links after credentials are supplied.
-- `demo_script.md`: a timed three-minute screen-recording walkthrough.
 
 Run the cases with:
 
