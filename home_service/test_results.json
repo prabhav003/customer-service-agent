@@ -1,0 +1,58 @@
+[
+  {
+    "case":1,
+    "behaviour":"Presses 7",
+    "what the system did":"Customer confirmed and gave all details.",
+    "human":false,
+    "passed":true
+  },
+  {
+    "case":2,
+    "behaviour":"Does not answer",
+    "what the system did":"No answer: slot kept for a person to follow up.",
+    "human":true,
+    "passed":true
+  },
+  {
+    "case":3,
+    "behaviour":"Presses 1, then will not be home",
+    "what the system did":"Moved to 15:00-16:00 with T001. 09:00-10:00 given to Arjun from the waiting list.",
+    "human":false,
+    "passed":true
+  },
+  {
+    "case":4,
+    "behaviour":"Come sometime after lunch, maybe",
+    "what the system did":"Wants a change but gave no exact new time.",
+    "human":true,
+    "passed":true
+  },
+  {
+    "case":5,
+    "behaviour":"Asks for a full slot",
+    "what the system did":"Moved to 14:00-15:00 with T001. 09:00-10:00 given to Arjun from the waiting list.",
+    "human":false,
+    "passed":true
+  },
+  {
+    "case":6,
+    "behaviour":"Reports a burning smell",
+    "what the system did":"URGENT: possible fire or electrical hazard.",
+    "human":true,
+    "passed":true
+  },
+  {
+    "case":7,
+    "behaviour":"Asks the repair cost",
+    "what the system did":"Agent does not know the answer to: 'How much will the repair cost?'",
+    "human":true,
+    "passed":true
+  },
+  {
+    "case":8,
+    "behaviour":"Do not call me again",
+    "what the system did":"Opted out: confirm this visit without calling.",
+    "human":true,
+    "passed":true
+  }
+]

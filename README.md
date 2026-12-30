@@ -1,6 +1,6 @@
 # Shramii repair visit simulator
 
-Streamlit text simulation for tomorrow's repair confirmations. There are no phone calls. Each keypress and each Hindi or English reply is entered by the user, and the LangGraph resumes after every turn.
+Streamlit text simulation for tomorrow's repair confirmations. There are no phone calls. Each keypress and each Hindi or English reply is entered by the user, and the LangGraph resumes after every turn. 
 
 ## Setup and run
 
@@ -22,6 +22,7 @@ MONGO_URI=
 LANGSMITH_TRACING=
 LANGSMITH_API_KEY=
 LANGSMITH_PROJECT=
+LANGSMITH_ENDPOINT=
 ```
 
 LangChain uses `gpt-4o-mini` structured output for Hindi/English extraction. RAG embeds only the short FAQ and service price list. There are no repair prices: a repair cost question is unanswered and goes to the review queue. Set `LANGSMITH_TRACING=true` and provide a valid account to capture runs and create shareable trace links.
@@ -71,6 +72,7 @@ db.decision_logs.find(
 - `detail_agent_examples.jsonl`: ten Hindi and English input/output examples.
 - `run_tests.py`: runs all eight scenarios against configured services and writes `test_results.json`.
 - `trace_links.md`: where to record successful and failed LangSmith run links after credentials are supplied.
+- `demo_script.md`: a timed three-minute screen-recording walkthrough.
 
 Run the cases with:
 
@@ -78,7 +80,8 @@ Run the cases with:
 python run_tests.py
 ```
 
-The test runner uses real PostgreSQL, MongoDB and OpenAI services, so missing credentials or unreachable services are reported as `BLOCKED` rather than counted as passes. The PDF also asks for a 3-minute demo video; record one after setup using the running app.
+The test runner uses real PostgreSQL, MongoDB and OpenAI services, so missing credentials or unreachable services are reported as `BLOCKED` rather than counted as passes. 
+
 
 ## Flow
 
